@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Advanced Solar System</title>
+<style>
+    body {
+        background: black;
+        margin: 0;
+        text-align: center;
+        color: white;
+        font-family: Arial;
+    }
+    canvas {
+        background-color: #000011;
+        box-shadow: 0 0 20px black;
+        margin-top: 10px;
+    }
+    #controls {
+        margin-top: 10px;
+    }
+</style>
+</head>
+
+<body>
+
+<h2>🌌 Advanced Solar System Model</h2>
+
+<canvas id="canvas" width="700" height="700"></canvas>
+
+<div id="controls">
+    <label>Speed: </label>
+    <input type="range" id="speedSlider" min="1" max="10" value="5">
+</div>
+
+<script>
+//-------------------- Canvas Setup --------------------
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+let speedFactor = 1;
+
+//-------------------- Stars Background --------------------
+let stars = [];
+for (let i = 0; i < 150; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2
+    });
+}
+
+//-------------------- Main Objects --------------------
+const sun = {
+    x: canvas.width/2,
+    y: canvas.height/2,
+    radius: 40
+};
+
+// Reusable planet creator
+function createPlanet(orbitRadius, radius, color, speed) {
+    return {
+        orbitRadius,
+        radius,
+        color,
+        angle: 0,
+        speed,
+        x: 0, y: 0
+    };
+}
+
+let mercury = createPlanet(70, 7, "gray", 0.03);
+let venus   = createPlanet(100,12, "orange", 0.02);
+let earth   = createPlanet(140,15, "lightgreen", 0.015);
+let mars    = createPlanet(180,12, "red", 0.012);
+let jupiter = createPlanet(240,25, "brown", 0.009);
+let saturn  = createPlanet(300,22, "gold", 0.007);
+
+// Moon orbiting Earth
+let moon = {
+    orbitRadius: 35,
+    radius: 5,
+    angle: 0,
+    speed: 0.05
+};
+
+// Spaceship
+let spaceship = {
+    angle: 0,
+    radius: 350
+};
+
+//-------------------- Drawing Functions --------------------
+
+// Stars
+function drawStars() {
+    ctx.fillStyle = "white";
+    stars.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// Sun with glow
+function drawSun() {
+    let gradient = ctx.createRadialGradient(
+        sun.x, sun.y, 10,
+        sun.x, sun.y, 80
+    );
+    gradient.addColorStop(0, "yellow");
+    gradient.addColorStop(1, "rgba(255,150,0,0)");
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(sun.x, sun.y, 80, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "yellow";
+    ctx.beginPath();
+    ctx.arc(sun.x,sun.y,sun.radius,0,Math.PI*2);
+    ctx.fill();
+}
+
+// Planet orbit line
+function drawOrbit(radius) {
+    ctx.strokeStyle = "rgba(0,200,255,0.3)";
+    ctx.beginPath();
+    ctx.arc(sun.x, sun.y, radius, 0, Math.PI*2);
+    ctx.stroke();
+}
+
+// Planet + label
+function drawPlanet(p, name) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.font = "12px Arial";
+    ctx.fillText(name, p.x + p.radius + 5, p.y);
+}
+
+// Moon orbit + moon
+function drawMoon(earthX, earthY) {
+    ctx.strokeStyle = "rgba(200,200,255,0.4)";
+    ctx.beginPath();
+    ctx.arc(earthX, earthY, moon.orbitRadius, 0, Math.PI*2);
+    ctx.stroke();
+
+    ctx.fillStyle = "white";
+    let mx = earthX + moon.orbitRadius * Math.cos(moon.angle);
+    let my = earthY + moon.orbitRadius * Math.sin(moon.angle);
+
+    ctx.beginPath();
+    ctx.arc(mx, my, moon.radius, 0, Math.PI*2);
+    ctx.fill();
+}
+
+// Spaceship
+function drawSpaceship() {
+    let x = sun.x + spaceship.radius * Math.cos(spaceship.angle);
+    let y = sun.y + spaceship.radius * Math.sin(spaceship.angle);
+
+    ctx.fillStyle = "cyan";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x+10, y+4);
+    ctx.lineTo(x+10, y-4);
+    ctx.closePath();
+    ctx.fill();
+}
+
+//-------------------- Update Positions --------------------
+function updatePlanet(p) {
+    p.x = sun.x + p.orbitRadius * Math.cos(p.angle);
+    p.y = sun.y + p.orbitRadius * Math.sin(p.angle);
+    p.angle += p.speed * speedFactor;
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawStars();
+    drawSun();
+
+    // Draw Orbits
+    [mercury, venus, earth, mars, jupiter, saturn].forEach(p => drawOrbit(p.orbitRadius));
+
+    // Update & Draw Planets
+    updatePlanet(mercury); drawPlanet(mercury, "Mercury");
+    updatePlanet(venus);   drawPlanet(venus, "Venus");
+    updatePlanet(earth);   drawPlanet(earth, "Earth");
+    updatePlanet(mars);    drawPlanet(mars, "Mars");
+    updatePlanet(jupiter); drawPlanet(jupiter, "Jupiter");
+    updatePlanet(saturn);  drawPlanet(saturn, "Saturn");
+
+    // Moon
+    drawMoon(earth.x, earth.y);
+    moon.angle += moon.speed * speedFactor;
+
+    // Spaceship
+    drawSpaceship();
+    spaceship.angle += 0.01 * speedFactor;
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);
+
+// Speed control
+document.getElementById("speedSlider").oninput = function() {
+    speedFactor = this.value / 5;
+};
+</script>
+
+</body>
+</html>
